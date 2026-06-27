@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHADOW · CWA Calculator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { background: #0b0b0b; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1rem; }
+    .app-wrapper { max-width: 1100px; width: 100%; background: #141010; border-radius: 2rem; padding: 1.5rem; border: 1px solid #2f1818; }
+    #signinPage { display: block; }
+    #signinPage.hidden { display: none; }
+    #mainApp.hidden { display: none; }
+    .signin-container { max-width: 400px; margin: 0 auto; padding: 2rem; background: #1d1313; border-radius: 2rem; border: 1px solid #351616; }
+    .logo-area { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 1.5rem; }
+    .logo-icon { background: #c62020; width: 48px; height: 48px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #0b0b0b; }
+    .logo-text { font-size: 2.5rem; font-weight: 700; background: linear-gradient(145deg, #f5e6e6, #d4a0a0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .logo-text span { font-weight: 300; -webkit-text-fill-color: #8b3f3f; }
+    .signin-title { color: #c28686; text-align: center; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1.5rem; }
+    .signin-group { margin-bottom: 1rem; }
+    .signin-group label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #b17a7a; font-weight: 600; margin-bottom: 0.3rem; }
+    .signin-group input { width: 100%; background: #0e0808; border: 1px solid #3a1c1c; padding: 0.8rem 1rem; border-radius: 16px; color: #f0e0e0; font-size: 0.95rem; }
+    .signin-group input:focus { outline: none; border-color: #c62828; box-shadow: 0 0 0 3px #c6282833; }
+    .password-wrapper { position: relative; }
+    .password-wrapper input { padding-right: 3rem; }
+    .toggle-password { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #8b5e5e; cursor: pointer; font-size: 1rem; }
+    .btn-signin { width: 100%; background: #c62828; border: none; color: #0b0b0b; font-weight: 700; padding: 0.8rem; border-radius: 40px; font-size: 1rem; cursor: pointer; box-shadow: 0 6px 0 #7a1818; margin-top: 0.5rem; }
+    .btn-signin:hover { background: #d93a3a; transform: scale(1.02); }
+    .signin-error { color: #e06666; font-size: 0.85rem; text-align: center; margin-top: 0.8rem; min-height: 2rem; }
+    .signin-footer { text-align: center; color: #6b4a4a; font-size: 0.8rem; margin-top: 1rem; }
+    .signin-footer a { color: #c62828; cursor: pointer; text-decoration: none; font-weight: 600; }
+    .signin-footer a:hover { text-decoration: underline; }
+    .signin-mode-toggle { display: flex; gap: 0.8rem; justify-content: center; margin-bottom: 1.2rem; }
+    .signin-mode-toggle button { background: transparent; border: 2px solid #2d1717; color: #8b5e5e; padding: 0.4rem 1.5rem; border-radius: 40px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .signin-mode-toggle button.active { border-color: #c62828; color: #f0e0e0; background: #1f0d0d; }
+    .shadow-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #2b1313; padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.8rem; }
+    .logo-text-small { font-size: 1.8rem; font-weight: 700; background: linear-gradient(145deg, #f5e6e6, #d4a0a0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .logo-text-small span { font-weight: 300; -webkit-text-fill-color: #8b3f3f; }
+    .header-right { display: flex; align-items: center; gap: 0.8rem; }
+    .user-info { color: #b58383; font-size: 0.85rem; }
+    .btn-logout { background: transparent; border: 1px solid #3d1c1c; color: #9f6f6f; padding: 0.3rem 1rem; border-radius: 40px; cursor: pointer; font-size: 0.75rem; }
+    .semester-selector { background: #1d1313; border-radius: 1.5rem; padding: 1rem 1.5rem; margin-bottom: 1.5rem; border: 1px solid #351616; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+    .semester-selector select { background: #0e0808; border: 1px solid #3a1c1c; padding: 0.5rem 1rem; border-radius: 40px; color: #f0e0e0; font-size: 0.9rem; cursor: pointer; flex: 1; min-width: 160px; }
+    .semester-status { color: #8b5e5e; font-size: 0.8rem; }
+    .btn-add-semester { background: transparent; border: 1px solid #3a1c1c; color: #b58383; padding: 0.4rem 1rem; border-radius: 40px; cursor: pointer; font-size: 0.8rem; }
+    .input-section { background: #1d1313; border-radius: 1.5rem; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; border: 1px solid #351616; }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 0.7fr; gap: 0.6rem; align-items: end; }
+    .input-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .input-group label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: #b17a7a; font-weight: 600; }
+    .input-group input { background: #0e0808; border: 1px solid #3a1c1c; padding: 0.6rem 0.8rem; border-radius: 16px; color: #f0e0e0; font-size: 0.85rem; width: 100%; }
+    .input-group input:focus { outline: none; border-color: #c62828; box-shadow: 0 0 0 3px #c6282833; }
+    .btn-add { background: #c62828; border: none; color: #0b0b0b; font-weight: 700; padding: 0.6rem 1.2rem; border-radius: 40px; font-size: 0.85rem; cursor: pointer; box-shadow: 0 6px 0 #7a1818; height: 40px; white-space: nowrap; }
+    .btn-add:hover { background: #d93a3a; transform: scale(1.02); }
+    .table-wrapper { background: #0f0b0b; border-radius: 1.5rem; padding: 0.2rem; border: 1px solid #2d1515; margin-bottom: 1.5rem; overflow-x: auto; }
+    .course-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 500px; }
+    .course-table th { text-align: left; padding: 0.8rem 1rem; background: #1f1111; color: #c28686; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; border-bottom: 2px solid #321919; }
+    .course-table td { padding: 0.7rem 1rem; border-bottom: 1px solid #221010; color: #e6d4d4; }
+    .empty-row td { color: #553b3b; text-align: center; padding: 2rem 1rem; font-style: italic; }
+    .btn-delete { background: none; border: none; color: #a54848; font-size: 1rem; cursor: pointer; }
+    .btn-delete:hover { color: #e06666; }
+    .action-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1rem; margin-bottom: 1.5rem; }
+    .btn-calc { background: #b71c1c; border: none; color: #0b0b0b; font-weight: 700; padding: 0.7rem 2rem; border-radius: 60px; font-size: 1rem; cursor: pointer; box-shadow: 0 6px 0 #6f1414; display: flex; align-items: center; gap: 0.6rem; }
+    .btn-calc:hover { background: #d63a3a; transform: scale(1.02); }
+    .btn-clear-all { background: transparent; border: 1px solid #3d1c1c; color: #9f6f6f; padding: 0.5rem 1.2rem; border-radius: 60px; cursor: pointer; font-size: 0.8rem; }
+    .results-panel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .result-card { background: #170e0e; border-radius: 1.5rem; padding: 1.2rem 1rem; border: 1px solid #321818; text-align: center; }
+    .result-card.highlight { border-color: #b71c1c; background: #1f0d0d; box-shadow: 0 0 25px #b71c1c22; }
+    .result-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; color: #8b5e5e; font-weight: 600; }
+    .result-value { font-size: 2rem; font-weight: 700; color: #f0e0e0; margin: 0.3rem 0 0.2rem; }
+    .result-value .percent { font-size: 1rem; color: #8f5a5a; }
+    .result-sub { font-size: 0.8rem; color: #b58383; }
+    .result-card .class-badge { display: inline-block; background: #b71c1c; color: #0b0b0b; padding: 0.2rem 1rem; border-radius: 60px; font-weight: 700; font-size: 0.8rem; margin-top: 0.3rem; }
+    .semester-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 0.8rem; margin-top: 0.3rem; }
+    .sem-item { background: #110a0a; padding: 0.2rem 0.8rem; border-radius: 40px; border: 1px solid #2d1717; font-size: 0.75rem; color: #dbb0b0; }
+    .sem-item strong { color: #f0d4d4; }
+    .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 9999; }
+    .loading-overlay.show { display: flex; }
+    .loading-spinner { color: #c62828; font-size: 3rem; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .loading-text { color: #dbb0b0; margin-top: 1rem; }
+    .loading-box { display: flex; flex-direction: column; align-items: center; }
+    @media (max-width: 850px) { .input-grid { grid-template-columns: 1fr 1fr; } .btn-add { grid-column: span 2; width: 100%; } .results-panel { grid-template-columns: 1fr; } .semester-selector { flex-direction: column; align-items: stretch; } }
+    @media (max-width: 480px) { .input-grid { grid-template-columns: 1fr; } .btn-add { grid-column: span 1; } .action-row { flex-direction: column; align-items: stretch; } .btn-calc { justify-content: center; } }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <i class="fas fa-spinner loading-spinner"></i>
+    <div class="loading-text">Loading your data...</div>
+  </div>
+</div>
+
+<div class="app-wrapper">
+  <!-- SIGN-IN PAGE -->
+  <div id="signinPage">
+    <div class="signin-container">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-crown"></i></div>
+        <div class="logo-text">SHADOW<span>.</span></div>
+      </div>
+      <div class="signin-title"><i class="fas fa-user-lock"></i> Student Portal</div>
+      
+      <div class="signin-mode-toggle">
+        <button id="loginModeBtn" class="active">Sign In</button>
+        <button id="signupModeBtn">Sign Up</button>
+      </div>
+
+      <div class="signin-group">
+        <label><i class="fas fa-user"></i> Username</label>
+        <input type="text" id="loginUsername" placeholder="Enter your username" />
+      </div>
+      <div class="signin-group">
+        <label><i class="fas fa-key"></i> Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="loginPassword" placeholder="Enter your password" />
+          <button class="toggle-password" id="togglePassword" type="button">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      
+      <button class="btn-signin" id="signinBtn"><i class="fas fa-sign-in-alt"></i> <span id="signinBtnText">Sign In</span></button>
+      <div class="signin-error" id="signinError"></div>
+      
+      <div class="signin-footer" id="signinFooter">
+        Don't have an account? <a id="showSignupLink">Create one</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden">
+    <div class="shadow-header">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-crown"></i></div>
+        <div class="logo-text-small">SHADOW<span>.</span></div>
+      </div>
+      <div class="header-right">
+        <div class="user-info"><i class="fas fa-user-circle"></i> <span id="currentUserDisplay">User</span></div>
+        <button class="btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+      </div>
+    </div>
+
+    <div class="semester-selector">
+      <label><i class="fas fa-calendar-alt"></i> Semester:</label>
+      <select id="semesterSelect"></select>
+      <button class="btn-add-semester" id="addSemesterBtn"><i class="fas fa-plus"></i> Add Semester</button>
+      <div class="semester-status">
+        <i class="fas fa-info-circle"></i> <span id="courseCountDisplay">0 courses</span>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="input-grid">
+        <div class="input-group">
+          <label><i class="fas fa-book-open"></i> Course code</label>
+          <input type="text" id="courseCode" placeholder="e.g. MATH 101" />
+        </div>
+        <div class="input-group">
+          <label><i class="fas fa-hourglass-half"></i> Credits</label>
+          <input type="number" id="creditHours" placeholder="3" min="0" step="0.5" />
+        </div>
+        <div class="input-group">
+          <label><i class="fas fa-percent"></i> Mark (%)</label>
+          <input type="number" id="courseMark" placeholder="78" min="0" max="100" />
+        </div>
+        <button class="btn-add" id="addBtn"><i class="fas fa-plus-circle"></i> Add</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="course-table" id="courseTable">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Credits</th>
+            <th>Mark (%)</th>
+            <th style="text-align:right;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="empty-row"><td colspan="4"><i class="fas fa-database" style="margin-right:10px;"></i>No courses for this semester — add your first course.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-calc" id="calcBtn"><i class="fas fa-calculator"></i> Calculate</button>
+      <button class="btn-clear-all" id="clearAllBtn"><i class="fas fa-trash-alt"></i> Clear all courses</button>
+    </div>
+
+    <div class="results-panel" id="resultsPanel">
+      <div class="result-card highlight">
+        <div class="result-label"><i class="fas fa-star"></i> CWA (cumulative)</div>
+        <div class="result-value" id="cwaValue">—</div>
+        <div class="result-sub" id="classDisplay">Awaiting data</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label"><i class="fas fa-chart-line"></i> Semester Averages</div>
+        <div id="semesterAveragesContainer" style="margin-top:0.5rem; min-height: 2.5rem; color: #b58383; font-size:0.85rem;">
+          <span style="color:#553b3b;">No semesters yet</span>
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="result-label"><i class="fas fa-clipboard-list"></i> Total courses</div>
+        <div class="result-value" id="totalCourses" style="font-size:1.8rem;">0</div>
+        <div class="result-sub" id="totalCreditsDisplay">0 credits</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  SUPABASE CONFIG - REPLACE WITH YOUR KEYS
+// ============================================================
+const SUPABASE_URL = 'https://mmbfyniruhwmafvclcre.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1tYmZ5bmlydWh3bWFmdmNsY3JlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NTUyNzgsImV4cCI6MjA5ODEzMTI3OH0.xycktRYX8vN-rYydLjLRSDzo_3TKhYUUQS_jGn5FiYU';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ============================================================
+//  DATA LAYER
+// ============================================================
+let currentUser = null;
+let currentUserId = null;
+let userData = { courses: [], semesters: [] };
+
+function showLoading() {
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+async function loadUserDataFromSupabase(userId) {
+  showLoading();
+  try {
+    const { data: courses, error: coursesError } = await supabase
+      .from('courses')
+      .select('*')
+      .eq('user_id', userId);
+
+    if (coursesError) throw coursesError;
+
+    const { data: semesters, error: semestersError } = await supabase
+      .from('semesters')
+      .select('semester_key')
+      .eq('user_id', userId);
+
+    if (semestersError) throw semestersError;
+
+    userData = {
+      courses: courses || [],
+      semesters: semesters.map(s => s.semester_key) || ['Y1S1']
+    };
+
+    if (userData.semesters.length === 0) {
+      userData.semesters = ['Y1S1'];
+      await saveUserDataToSupabase(userId);
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error loading data:', error);
+    return false;
+  } finally {
+    hideLoading();
+  }
+}
+
+async function saveUserDataToSupabase(userId) {
+  showLoading();
+  try {
+    const { error: deleteCoursesError } = await supabase
+      .from('courses')
+      .delete()
+      .eq('user_id', userId);
+    if (deleteCoursesError) throw deleteCoursesError;
+
+    if (userData.courses.length > 0) {
+      const coursesToInsert = userData.courses.map(c => ({
+        user_id: userId,
+        course_code: c.code,
+        credits: c.credits,
+        mark: c.mark,
+        semester_key: c.semesterKey
+      }));
+      const { error: insertCoursesError } = await supabase
+        .from('courses')
+        .insert(coursesToInsert);
+      if (insertCoursesError) throw insertCoursesError;
+    }
+
+    const { error: deleteSemestersError } = await supabase
+      .from('semesters')
+      .delete()
+      .eq('user_id', userId);
+    if (deleteSemestersError) throw deleteSemestersError;
+
+    if (userData.semesters.length > 0) {
+      const semestersToInsert = userData.semesters.map(s => ({
+        user_id: userId,
+        semester_key: s
+      }));
+      const { error: insertSemestersError } = await supabase
+        .from('semesters')
+        .insert(semestersToInsert);
+      if (insertSemestersError) throw insertSemestersError;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error saving data:', error);
+    alert('Error saving data. Please try again.');
+    return false;
+  } finally {
+    hideLoading();
+  }
+}
+
+// ============================================================
+//  SEMESTER HELPERS
+// ============================================================
+function getSemesterKey(year, semester) {
+  return `Y${year}S${semester}`;
+}
+
+function parseSemesterKey(key) {
+  const match = key.match(/^Y(\d+)S(\d+)$/);
+  if (!match) return null;
+  return { year: parseInt(match[1]), semester: parseInt(match[2]) };
+}
+
+function getSemesterLabel(year, semester) {
+  return `Year ${year} · Semester ${semester}`;
+}
+
+function getAllSemesterKeys(courses) {
+  const keys = new Set();
+  courses.forEach(c => keys.add(c.semesterKey));
+  return Array.from(keys).sort((a, b) => {
+    const aParsed = parseSemesterKey(a);
+    const bParsed = parseSemesterKey(b);
+    if (!aParsed || !bParsed) return 0;
+    if (aParsed.year !== bParsed.year) return aParsed.year - bParsed.year;
+    return aParsed.semester - bParsed.semester;
+  });
+}
+
+function getNextSemesterKey(keys) {
+  if (keys.length === 0) return 'Y1S1';
+  const last = parseSemesterKey(keys[keys.length - 1]);
+  if (!last) return 'Y1S1';
+  if (last.semester === 2) {
+    return `Y${last.year + 1}S1`;
+  } else {
+    return `Y${last.year}S${last.semester + 1}`;
+  }
+}
+
+// ============================================================
+//  DOM REFS
+// ============================================================
+const signinPage = document.getElementById('signinPage');
+const mainApp = document.getElementById('mainApp');
+const loginUsername = document.getElementById('loginUsername');
+const loginPassword = document.getElementById('loginPassword');
+const signinBtn = document.getElementById('signinBtn');
+const signinBtnText = document.getElementById('signinBtnText');
+const signinError = document.getElementById('signinError');
+const signinFooter = document.getElementById('signinFooter');
+const showSignupLink = document.getElementById('showSignupLink');
+const loginModeBtn = document.getElementById('loginModeBtn');
+const signupModeBtn = document.getElementById('signupModeBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const currentUserDisplay = document.getElementById('currentUserDisplay');
+const togglePassword = document.getElementById('togglePassword');
+
+const semesterSelect = document.getElementById('semesterSelect');
+const addSemesterBtn = document.getElementById('addSemesterBtn');
+const courseCountDisplay = document.getElementById('courseCountDisplay');
+const codeInput = document.getElementById('courseCode');
+const creditInput = document.getElementById('creditHours');
+const markInput = document.getElementById('courseMark');
+const addBtn = document.getElementById('addBtn');
+const tableBody = document.getElementById('tableBody');
+const calcBtn = document.getElementById('calcBtn');
+const clearAllBtn = document.getElementById('clearAllBtn');
+const cwaValue = document.getElementById('cwaValue');
+const classDisplay = document.getElementById('classDisplay');
+const semesterAveragesContainer = document.getElementById('semesterAveragesContainer');
+const totalCourses = document.getElementById('totalCourses');
+const totalCreditsDisplay = document.getElementById('totalCreditsDisplay');
+
+let currentSemesterKey = 'Y1S1';
+let isSignupMode = false;
+
+// ============================================================
+//  PASSWORD TOGGLE
+// ============================================================
+togglePassword.addEventListener('click', function() {
+  const type = loginPassword.getAttribute('type') === 'password' ? 'text' : 'password';
+  loginPassword.setAttribute('type', type);
+  this.querySelector('i').classList.toggle('fa-eye');
+  this.querySelector('i').classList.toggle('fa-eye-slash');
+});
+
+// ============================================================
+//  AUTH FUNCTIONS - NO EMAIL!
+// ============================================================
+async function handleAuth() {
+  const username = loginUsername.value.trim();
+  const password = loginPassword.value.trim();
+
+  if (!username || !password) {
+    signinError.textContent = 'Please enter both username and password.';
+    signinError.style.color = '#e06666';
+    return;
+  }
+
+  showLoading();
+
+  try {
+    if (isSignupMode) {
+      // SIGN UP - Check if username exists
+      const { data: existingUser, error: checkError } = await supabase
+        .from('users')
+        .select('username')
+        .eq('username', username)
+        .maybeSingle();
+
+      if (existingUser) {
+        signinError.textContent = '❌ Username already taken. Please choose another.';
+        signinError.style.color = '#e06666';
+        hideLoading();
+        return;
+      }
+
+      // Create new user
+      const { data: newUser, error: createError } = await supabase
+        .from('users')
+        .insert([{ 
+          username: username, 
+          password: btoa(password) // Simple encoding - use proper hashing in production
+        }])
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      signinError.textContent = '✅ Account created successfully! Please sign in.';
+      signinError.style.color = '#6f9e6f';
+      
+      setTimeout(() => {
+        isSignupMode = false;
+        signinBtnText.textContent = 'Sign In';
+        loginModeBtn.classList.add('active');
+        signupModeBtn.classList.remove('active');
+        signinFooter.innerHTML = `Don't have an account? <a id="showSignupLink">Create one</a>`;
+        document.getElementById('showSignupLink').addEventListener('click', switchToSignup);
+        loginPassword.value = '';
+      }, 2000);
+      
+      hideLoading();
+      return;
+    }
+
+    // SIGN IN
+    const { data: user, error: signInError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .maybeSingle();
+
+    if (signInError || !user) {
+      signinError.textContent = '❌ User not found. Please sign up first.';
+      signinError.style.color = '#e06666';
+      hideLoading();
+      return;
+    }
+
+    const storedPassword = atob(user.password);
+    if (storedPassword === password) {
+      currentUser = username;
+      currentUserId = user.id;
+      
+      const loaded = await loadUserDataFromSupabase(user.id);
+      if (loaded) {
+        showMainApp();
+        signinError.textContent = '';
+        signinError.style.color = '#e06666';
+      }
+    } else {
+      signinError.textContent = '❌ Invalid password.';
+      signinError.style.color = '#e06666';
+    }
+    hideLoading();
+  } catch (error) {
+    console.error('Auth error:', error);
+    signinError.textContent = '❌ An error occurred. Please try again.';
+    signinError.style.color = '#e06666';
+    hideLoading();
+  }
+}
+
+// ============================================================
+//  SWITCH SIGN IN / SIGN UP
+// ============================================================
+function switchToSignup() {
+  isSignupMode = true;
+  signinBtnText.textContent = 'Create Account';
+  loginModeBtn.classList.remove('active');
+  signupModeBtn.classList.add('active');
+  signinFooter.innerHTML = `Already have an account? <a id="showLoginLink">Sign in</a>`;
+  document.getElementById('showLoginLink').addEventListener('click', switchToLogin);
+  signinError.textContent = '';
+}
+
+function switchToLogin() {
+  isSignupMode = false;
+  signinBtnText.textContent = 'Sign In';
+  loginModeBtn.classList.add('active');
+  signupModeBtn.classList.remove('active');
+  signinFooter.innerHTML = `Don't have an account? <a id="showSignupLink">Create one</a>`;
+  document.getElementById('showSignupLink').addEventListener('click', switchToSignup);
+  signinError.textContent = '';
+}
+
+// ============================================================
+//  LOGOUT
+// ============================================================
+function signOut() {
+  currentUser = null;
+  currentUserId = null;
+  userData = { courses: [], semesters: [] };
+  showSignInPage();
+}
+
+function showSignInPage() {
+  signinPage.classList.remove('hidden');
+  mainApp.classList.add('hidden');
+  signinError.textContent = '';
+  loginPassword.value = '';
+}
+
+function showMainApp() {
+  signinPage.classList.add('hidden');
+  mainApp.classList.remove('hidden');
+  currentUserDisplay.textContent = currentUser;
+  populateSemesterSelect();
+  renderTable();
+  clearResults();
+}
+
+// ============================================================
+//  SEMESTER SELECTOR
+// ============================================================
+function populateSemesterSelect() {
+  let semesters = userData.semesters || [];
+  const courseSemesters = getAllSemesterKeys(userData.courses);
+  courseSemesters.forEach(s => {
+    if (!semesters.includes(s)) {
+      semesters.push(s);
+    }
+  });
+  
+  semesters.sort((a, b) => {
+    const aParsed = parseSemesterKey(a);
+    const bParsed = parseSemesterKey(b);
+    if (!aParsed || !bParsed) return 0;
+    if (aParsed.year !== bParsed.year) return aParsed.year - bParsed.year;
+    return aParsed.semester - bParsed.semester;
+  });
+  
+  if (semesters.length === 0) {
+    semesters.push('Y1S1');
+  }
+  
+  userData.semesters = semesters;
+
+  semesterSelect.innerHTML = '';
+  semesters.forEach(key => {
+    const parsed = parseSemesterKey(key);
+    if (!parsed) return;
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = getSemesterLabel(parsed.year, parsed.semester);
+    if (key === currentSemesterKey) {
+      option.selected = true;
+    }
+    semesterSelect.appendChild(option);
+  });
+
+  if (!semesters.includes(currentSemesterKey)) {
+    currentSemesterKey = semesters[0];
+    semesterSelect.value = currentSemesterKey;
+  }
+
+  updateSemesterStatus();
+}
+
+async function addNewSemester() {
+  let semesters = userData.semesters || [];
+  const courseSemesters = getAllSemesterKeys(userData.courses);
+  courseSemesters.forEach(s => {
+    if (!semesters.includes(s)) {
+      semesters.push(s);
+    }
+  });
+  
+  semesters.sort((a, b) => {
+    const aParsed = parseSemesterKey(a);
+    const bParsed = parseSemesterKey(b);
+    if (!aParsed || !bParsed) return 0;
+    if (aParsed.year !== bParsed.year) return aParsed.year - bParsed.year;
+    return aParsed.semester - bParsed.semester;
+  });
+  
+  if (semesters.length === 0) {
+    semesters.push('Y1S1');
+    userData.semesters = semesters;
+    await saveUserDataToSupabase(currentUserId);
+    currentSemesterKey = 'Y1S1';
+    populateSemesterSelect();
+    renderTable();
+    updateSemesterStatus();
+    clearResults();
+    return;
+  }
+  
+  const nextKey = getNextSemesterKey(semesters);
+  const parsed = parseSemesterKey(nextKey);
+  if (!parsed) return;
+  
+  if (semesters.includes(nextKey)) {
+    alert(`${getSemesterLabel(parsed.year, parsed.semester)} already exists!`);
+    return;
+  }
+  
+  if (confirm(`Add ${getSemesterLabel(parsed.year, parsed.semester)}?`)) {
+    semesters.push(nextKey);
+    userData.semesters = semesters;
+    await saveUserDataToSupabase(currentUserId);
+    currentSemesterKey = nextKey;
+    populateSemesterSelect();
+    renderTable();
+    updateSemesterStatus();
+    clearResults();
+  }
+}
+
+function updateSemesterStatus() {
+  const coursesInSemester = userData.courses.filter(c => c.semesterKey === currentSemesterKey);
+  const parsed = parseSemesterKey(currentSemesterKey);
+  const label = parsed ? getSemesterLabel(parsed.year, parsed.semester) : 'Unknown';
+  courseCountDisplay.textContent = `${coursesInSemester.length} courses in ${label}`;
+}
+
+// ============================================================
+//  RENDER TABLE
+// ============================================================
+function renderTable() {
+  const coursesInSemester = userData.courses.filter(c => c.semesterKey === currentSemesterKey);
+
+  if (coursesInSemester.length === 0) {
+    tableBody.innerHTML = `<tr class="empty-row"><td colspan="4"><i class="fas fa-database" style="margin-right:10px;"></i>No courses for this semester — add your first course.</td></tr>`;
+    return;
+  }
+
+  let html = '';
+  coursesInSemester.forEach((c) => {
+    html += `<tr>
+      <td><strong>${escapeHtml(c.code)}</strong></td>
+      <td>${c.credits}</td>
+      <td>${c.mark}</td>
+      <td style="text-align:right;">
+        <button class="btn-delete" data-id="${c.id}"><i class="fas fa-times-circle"></i></button>
+      </td>
+    </tr>`;
+  });
+  tableBody.innerHTML = html;
+
+  document.querySelectorAll('.btn-delete').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      const id = this.dataset.id;
+      userData.courses = userData.courses.filter(c => c.id !== id);
+      await saveUserDataToSupabase(currentUserId);
+      renderTable();
+      updateSemesterStatus();
+      clearResults();
+    });
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ============================================================
+//  ADD COURSE
+// ============================================================
+async function addCourse() {
+  const code = codeInput.value.trim();
+  const credits = parseFloat(creditInput.value);
+  const mark = parseFloat(markInput.value);
+
+  if (!code) { alert('Please enter a course code.'); return; }
+  if (isNaN(credits) || credits <= 0) { alert('Enter valid credit hours (positive number).'); return; }
+  if (isNaN(mark) || mark < 0 || mark > 100) { alert('Enter a mark between 0 and 100.'); return; }
+
+  userData.courses.push({
+    id: Date.now() + Math.random().toString(36).substr(2, 6),
+    code: code,
+    credits: credits,
+    mark: mark,
+    semesterKey: currentSemesterKey
+  });
+
+  await saveUserDataToSupabase(currentUserId);
+  codeInput.value = '';
+  creditInput.value = '';
+  markInput.value = '';
+  codeInput.focus();
+
+  renderTable();
+  updateSemesterStatus();
+  clearResults();
+}
+
+// ============================================================
+//  CALCULATE
+// ============================================================
+function calculate() {
+  if (userData.courses.length === 0) {
+    alert('Add at least one course before calculating.');
+    return;
+  }
+
+  let totalWeighted = 0;
+  let totalCredits = 0;
+  userData.courses.forEach(c => {
+    totalWeighted += c.credits * c.mark;
+    totalCredits += c.credits;
+  });
+  const cwa = totalWeighted / totalCredits;
+  const cwaFixed = cwa.toFixed(2);
+
+  let className = '';
+  if (cwa >= 70.00) className = 'First Class Honours';
+  else if (cwa >= 60.00) className = 'Second Class Honours (Upper)';
+  else if (cwa >= 50.00) className = 'Second Class Honours (Lower)';
+  else if (cwa >= 40.00) className = 'Third Class Honours';
+  else className = 'Fail';
+
+  const semesterMap = new Map();
+  userData.courses.forEach(c => {
+    if (!semesterMap.has(c.semesterKey)) {
+      semesterMap.set(c.semesterKey, { sum: 0, count: 0 });
+    }
+    const entry = semesterMap.get(c.semesterKey);
+    entry.sum += c.mark;
+    entry.count += 1;
+  });
+
+  const sortedSemesters = Array.from(semesterMap.keys()).sort((a, b) => {
+    const aParsed = parseSemesterKey(a);
+    const bParsed = parseSemesterKey(b);
+    if (!aParsed || !bParsed) return 0;
+    if (aParsed.year !== bParsed.year) return aParsed.year - bParsed.year;
+    return aParsed.semester - bParsed.semester;
+  });
+
+  let semHtml = '';
+  sortedSemesters.forEach(key => {
+    const data = semesterMap.get(key);
+    const avg = (data.sum / data.count).toFixed(2);
+    const parsed = parseSemesterKey(key);
+    const label = parsed ? getSemesterLabel(parsed.year, parsed.semester) : key;
+    semHtml += `<div class="sem-item"><strong>${label}</strong> ${avg}%</div>`;
+  });
+
+  cwaValue.innerHTML = `${cwaFixed} <span class="percent">%</span>`;
+  classDisplay.innerHTML = `<span class="class-badge">${className}</span>`;
+  semesterAveragesContainer.innerHTML = `<div class="semester-grid">${semHtml}</div>`;
+  totalCourses.textContent = userData.courses.length;
+  totalCreditsDisplay.textContent = totalCredits.toFixed(1) + ' credits';
+}
+
+function clearResults() {
+  cwaValue.textContent = '—';
+  classDisplay.textContent = 'Awaiting data';
+  semesterAveragesContainer.innerHTML = `<span style="color:#553b3b;">No semesters yet</span>`;
+  totalCourses.textContent = userData.courses.length;
+  const totalCred = userData.courses.reduce((sum, c) => sum + c.credits, 0);
+  totalCreditsDisplay.textContent = totalCred.toFixed(1) + ' credits';
+}
+
+async function clearAllCourses() {
+  if (userData.courses.length === 0) return;
+  if (confirm('Delete ALL courses across ALL semesters?')) {
+    userData.courses = [];
+    await saveUserDataToSupabase(currentUserId);
+    renderTable();
+    updateSemesterStatus();
+    clearResults();
+  }
+}
+
+// ============================================================
+//  EVENT LISTENERS
+// ============================================================
+signinBtn.addEventListener('click', handleAuth);
+
+loginModeBtn.addEventListener('click', switchToLogin);
+signupModeBtn.addEventListener('click', switchToSignup);
+
+showSignupLink.addEventListener('click', switchToSignup);
+
+document.getElementById('loginUsername').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') handleAuth();
+});
+document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') handleAuth();
+});
+
+logoutBtn.addEventListener('click', signOut);
+
+addBtn.addEventListener('click', addCourse);
+document.querySelectorAll('.input-group input').forEach(inp => {
+  inp.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addCourse();
+    }
+  });
+});
+
+calcBtn.addEventListener('click', calculate);
+clearAllBtn.addEventListener('click', clearAllCourses);
+
+semesterSelect.addEventListener('change', function() {
+  currentSemesterKey = this.value;
+  renderTable();
+  updateSemesterStatus();
+  clearResults();
+});
+
+addSemesterBtn.addEventListener('click', addNewSemester);
+
+// ============================================================
+//  INIT
+// ============================================================
+showSignInPage();
+</script>
+</body>
+</html>
